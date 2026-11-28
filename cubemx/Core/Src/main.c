@@ -17,7 +17,7 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
-#include "main.h"
+#include "../Inc/main.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -118,10 +118,19 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    /* USER CODE END WHILE */
-
-    /* USER CODE BEGIN 3 */
+      // read and store in respective ADC memory + timestamp
+      // calculate and store phase_diff_vector
+      
+      // calculate unit vector
+        for(int row = 0; row < 3; row++){
+          for(int col = 0; col < 3; col++) {
+            unit_body_direction_vector[row] += d_inv_matrix[row][col] * phase_diff_vector[col];
+          }
+        }
+      // send unit vector on USB
   }
+  /* USER CODE END WHILE */
+  /* USER CODE BEGIN 3 */
   /* USER CODE END 3 */
 }
 

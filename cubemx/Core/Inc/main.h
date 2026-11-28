@@ -60,6 +60,14 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN Private defines */
 
+// Phase difference vector
+static float phase_diff_vector[3];
+
+// D Inverse square matrix
+static const float d_inv_matrix[3][3];
+
+// Unit body direction vector
+static float unit_body_direction_vector[3] = {0, 0, 0};
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus
