@@ -60,6 +60,16 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN Private defines */
 
+// I + Q Number Object
+struct i_q_num{
+  float I;
+  float Q;
+}
+
+static i_q_num i_q_conj_vect[3];
+static i_q_num i_q_hydrophone_vect[3];
+static i_q_num i_q_ref_hydrophone;
+
 // Phase difference vector
 static float phase_diff_vector[3];
 

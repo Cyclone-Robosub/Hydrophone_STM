@@ -18,10 +18,9 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "../Inc/main.h"
-
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "arm_math.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -119,15 +118,24 @@ int main(void)
   while (1)
   {
       // read and store in respective ADC memory + timestamp
+      // Calculate conjugates
+      for(int index = 0; index < 3; index++){
+        i_q_conj_vect[index].Q = i_q_hydrophone_vect[index].Q * i_q_ref_hydrophone.I - (i_q_hydrophone_vect[index].I * i_q_ref_hydrophone.Q);
+        i_q_conj_vect[index].I =
+            i_q_hydrophone_vect[index].I * i_q_ref_hydrophone.I +
+            i_q_hydrophone_vect[index].Q * i_q_ref_hydrophone.Q;
+      }
       // calculate and store phase_diff_vector
-      
+      for(int index = 0; index < 3; index++){
+         arm_atan2_f32(i_q_conj_vect[index].Q, i_q_conj_vect[index].I, phase_diff_vector[index]);
+      }
       // calculate unit vector
         for(int row = 0; row < 3; row++){
           for(int col = 0; col < 3; col++) {
             unit_body_direction_vector[row] += d_inv_matrix[row][col] * phase_diff_vector[col];
           }
         }
-      // send unit vector on USB
+      // send unit vector + timestamp on USB
   }
   /* USER CODE END WHILE */
   /* USER CODE BEGIN 3 */
