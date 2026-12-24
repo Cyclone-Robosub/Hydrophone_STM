@@ -2,7 +2,7 @@ import numpy as np
 from numpy.linalg import inv
 
 def main():
-    rng = np.random.default_rng(seed=42)
+    #Assuming H0 is origin. 
     D_H1_row = np.array([])
     D_H2_row = np.array[[]]
     D_H3_row = np.array([])

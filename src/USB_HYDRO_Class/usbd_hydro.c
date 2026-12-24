@@ -227,22 +227,37 @@ static uint8_t USBD_HYDRO_Setup(USBD_HandleTypeDef *pdev,
                                    USBD_SetupReqTypedef *req) {
   USBD_StatusTypeDef ret = USBD_OK;
   USBD_HYDRO_HandleTypeDef *h_hydro = (USBD_HYDRO_HandleTypeDef *) pdev->pClassData;
+  uint8_t ifalt = 0U;
 
   if(h_hydro == NULL){
     return (uint8_t)USBD_FAIL;
   }
-
   switch (req->bmRequest & USB_REQ_TYPE_MASK) {
-  case USB_REQ_TYPE_CLASS:
+
+  case USB_REQ_TYPE_STANDARD:
     switch (req->bRequest) {
-    default:
-      USBD_CtlError(pdev, req);
-      ret = USBD_FAIL;
-      break;
+
+      case USB_REQ_GET_STATUS:
+        //Need to talk with Electrical Team.
+        if(pdev->dev_state == USBD_STATE_CONFIGURED){
+          (void)USBD_CtlSendData(pdev, 0x0, 0x2);
+        } else {
+          USBD_CtlError(pdev, req);
+          ret = USBD_FAIL;
+        }
+        break;
+
+
+
+      case USB_REQ_SET_
+      default:
+        USBD_CtlError(pdev, req);
+        ret = USBD_FAIL;
+        break;
     }
     break;
 
-  case USB_REQ_TYPE_STANDARD:
+  case USB_REQ_TYPE_CLASS:
     switch (req->bRequest) {
     default:
       USBD_CtlError(pdev, req);
@@ -360,7 +375,13 @@ static uint8_t USBD_HYDRO_IsoOutIncomplete(USBD_HandleTypeDef *pdev,
  * @retval status
  */
 static uint8_t USBD_HYDRO_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum) {
-
+  USBD_HYDRO_HandleTypeDef *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
+  if(pdev->pClassData === NULL){
+    return (uint8_t)USBD_FAIL;
+  }
+  h_hydro->RxLength = USBD_LL_GetRxDataSize(pdev, epnum);
+  ((USBD_HYDRO_ItfTypeDef *)pdev->pUserData)
+      ->Receive(h_hydro->RxBuffer, &h_hydro->RxLength);
   return (uint8_t)USBD_OK;
 }
 
