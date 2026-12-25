@@ -42,11 +42,12 @@ extern "C" {
  */
 #define HYDRO_BULK_IN_EP		0x81U //EP1 for Bulk ping data IN 
 #define HYDRO_INT_OUT_EP		0x02U //Frequency command 
+#define HYDRO_INT_IN_EP			0x82U // First data 
 
 #define HYDRO_INT_BINTERVAL 	0x50U
 
 #define HYDRO_BULK_MAX_PACKET_SIZE 		64U
-#define HYDRO_INT_MAX_PACKET_SIZE		8U
+#define HYDRO_INT_MAX_PACKET_SIZE		64U
 
 #define HYDRO_BULK_IN_PACKET_SIZE 		HYDRO_BULK_MAX_PACKET_SIZE
 #define HYDRO_INT_OUT_PACKET_SIZE		HYDRO_INT_MAX_PACKET_SIZE
@@ -84,7 +85,7 @@ typedef struct _USBD_HYDRO_Itf {
 } USBD_HYDRO_ItfTypeDef;
 
 typedef struct {
-  uint32_t data[HYDRO_DATA_HS_MAX_PACKET_SIZE / 4U]; /* Force 32bits alignment */
+  uint32_t data[HYDRO_BULK_IN_PACKET_SIZE / 4U]; /* Force 32bits alignment */
   uint8_t CmdOpCode;
   uint8_t CmdLength;
   uint8_t *RxBuffer;
@@ -127,8 +128,13 @@ uint8_t USBD_HYDRO_SetTxBuffer(USBD_HandleTypeDef *pdev, uint8_t *pbuff,
                              uint32_t length);
 
 uint8_t USBD_HYDRO_SetRxBuffer(USBD_HandleTypeDef *pdev, uint8_t *pbuff);
-uint8_t USBD_HYDRO_ReceivePacket(USBD_HandleTypeDef *pdev);
-uint8_t USBD_HYDRO_TransmitPacket(USBD_HandleTypeDef *pdev);
+uint8_t USBD_HYDRO_INT_ReceivePacket(USBD_HandleTypeDef *pdev);
+uint8_t USBD_HYDRO_BULK_TransmitPacket(USBD_HandleTypeDef *pdev);
+uint8_t USBD_HYDRO_INT_TransmitPacket(USBD_HandleTypeDef *pdev);
+
+typedef struct {
+}
+
 #ifdef __cplusplus
 }
 #endif

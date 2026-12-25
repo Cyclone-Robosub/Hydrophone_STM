@@ -80,14 +80,19 @@ static uint8_t USBD_HYDRO_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx);
 static uint8_t USBD_HYDRO_DeInit(USBD_HandleTypeDef *pdev, uint8_t cfgidx);
 static uint8_t USBD_HYDRO_Setup(USBD_HandleTypeDef *pdev,
                                    USBD_SetupReqTypedef *req);
+
 static uint8_t USBD_HYDRO_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum);
 static uint8_t USBD_HYDRO_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum);
+
 static uint8_t USBD_HYDRO_EP0_RxReady(USBD_HandleTypeDef *pdev);
 static uint8_t USBD_HYDRO_EP0_TxReady(USBD_HandleTypeDef *pdev);
+
 static uint8_t USBD_HYDRO_SOF(USBD_HandleTypeDef *pdev);
 static uint8_t *USBD_HYDRO_GetFS_CfgDesc(uint16_t *length);
+
 static uint8_t *USBD_HYDRO_Send_UDV(float x, float y, float z);
 static unit8_T *USBD_HYDRO_Get_Freq(USBD_HYDRO_HandleTypeDef *pdev, uint8_t freq);
+
 static uint8_t *USBD_HYDRO_GetDeviceQualifierDesc(uint16_t *length);
 /**
  * @}
@@ -183,7 +188,14 @@ static uint8_t USBD_HYDRO_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx) {
 
   //place back into out of scope memory for later use.
   pdev->pClassData = (void *)h_hydro;
+/* OPEN EP INT IN */
+  (void)USBD_LL_OpenEP(pdev, HYDRO_INT_IN_EP, USBD_EP_TYPE_INTR, HYDRO_INT_OUT_PACKET_SIZE);
 
+  if (pdev->ep_in[HYDRO_INT_IN_EP & 0xFU].is_used == 1U){
+    return (uint8_t)USBD_FAIL;
+  }
+   pdev->ep_in[HYDRO_INT_IN_EP & 0xFU].is_used = 1U;
+   pdev->ep_out[HYDRO_INT_IN_EP &0xFU].bInterval = HYDRO_INT_BINTERVAL;  
   /* OPEN EP BULK IN */
   (void)USBD_LL_OpenEP(pdev, HYDRO_BULK_IN_EP, USBD_EP_TYPE_BULK, HYDRO_BULK_IN_PACKET_SIZE);
   if (pdev->ep_in[HYDRO_BULK_IN_EP & 0xFU].is_used == 1U){
@@ -199,6 +211,7 @@ static uint8_t USBD_HYDRO_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx) {
   ((USBD_HYDRO_ItfTypeDef *)pdev->pUserData)->Init();
   h_hydro->TxState = 0U;
   h_hydro->RxState = 0U;
+	//Prepareing to recieve the first INT desired freq
   (void)USBD_LL_PrepareReceive(pdev, HYDRO_INT_OUT_EP, h_hydro->RxBuffer, HYDRO_INT_OUT_PACKET_SIZE);
 
   return (uint8_t)USBD_OK;
@@ -305,7 +318,37 @@ uint8_t *USBD_HYDRO_DeviceQualifierDescriptor(uint16_t *length) {
  * @retval status
  */
 static uint8_t USBD_HYDRO_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum) {
+  USBD_HYDRO_HandleTypeDef *h_hydro;
+  PCD_HandleTypeDef *hpcd = pdev->pData;
 
+  if (pdev->pClassData == NULL)
+  {
+    return (uint8_t)USBD_FAIL;
+  }
+
+  h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
+
+  if ((pdev->ep_in[epnum].total_length > 0U) &&
+      ((pdev->ep_in[epnum].total_length % hpcd->IN_ep[epnum].maxpacket) == 0U))
+  {
+    /* Update the packet total length */
+    pdev->ep_in[epnum].total_length = 0U;
+
+    /* Send ZLP */
+    (void)USBD_LL_Transmit(pdev, epnum, NULL, 0U);
+  }
+  else
+  {
+    h_hydro->TxState = 0U;
+
+    if (((USBD_HYDRO_ItfTypeDef *)pdev->pUserData)->TransmitCplt != NULL)
+    {
+      ((USBD_HYDRO_ItfTypeDef *)pdev->pUserData)->TransmitCplt(h_hydro->TxBuffer, &h_hydro->TxLength, epnum);
+    }
+  }
+
+  return (uint8_t)USBD_OK;
+	
   return (uint8_t)USBD_OK;
 }
 
@@ -376,12 +419,15 @@ static uint8_t USBD_HYDRO_IsoOutIncomplete(USBD_HandleTypeDef *pdev,
  */
 static uint8_t USBD_HYDRO_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum) {
   USBD_HYDRO_HandleTypeDef *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
-  if(pdev->pClassData === NULL){
+	
+ if(pdev->pClassData === NULL){
     return (uint8_t)USBD_FAIL;
   }
+
   h_hydro->RxLength = USBD_LL_GetRxDataSize(pdev, epnum);
   ((USBD_HYDRO_ItfTypeDef *)pdev->pUserData)
       ->Receive(h_hydro->RxBuffer, &h_hydro->RxLength);
+
   return (uint8_t)USBD_OK;
 }
 
@@ -395,6 +441,71 @@ uint8_t *USBD_HYDRO_GetDeviceQualifierDesc(uint16_t *length) {
   *length = (uint16_t)sizeof(USBD_HYDRO_DeviceQualifierDesc);
 
   return USBD_HYDRO_DeviceQualifierDesc;
+}
+
+//Note: Not static to allow for this to be called anywhere, as the function behavior will tell any other call that it is busy except the one that called it (once it is done transmitting the message);
+uint8_t USBD_HYDRO_BULK_TransmitPacket(USBD_HandleTypeDef *pdev)
+{
+	
+  if (pdev->pClassData == NULL)
+  {
+    return (uint8_t)USBD_FAIL;
+  }
+	USBD_HYDRO_HandleTypeDef *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
+	USBD_StatusTypeDef ret = USBD_BUSY;
+	
+	if(h_hydro->TxState == 0U)
+	{
+		h_hydro->TxState = 1U;
+		pdev->ep_in[HYDRO_BULK_IN_EP & 0xFU].total_length = h_hydro->TxLength;
+		(void)USBD_LL_Transmit(pdev, HYDRO_BULK_IN_EP, h_hydro->TxBuffer, h_hydro->TxLength;
+	//Transmitted
+	ret = USD_OK;	
+	}
+	return (uint8_t)ret;
+}
+
+uint8_t USBD_HYDRO_INT_TransmitPacket(USBD_HandleTypeDef *pdev)
+{
+	
+  if (pdev->pClassData == NULL)
+  {
+    return (uint8_t)USBD_FAIL;
+  }
+	USBD_HYDRO_HandleTypeDef *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
+	USBD_StatusTypeDef ret = USBD_BUSY;
+	
+	if(h_hydro->TxState == 0U)
+	{
+		h_hydro->TxState = 1U;
+		pdev->ep_in[HYDRO_INT_IN_EP & 0xFU].total_length = h_hydro->TxLength;
+		(void)USBD_LL_Transmit(pdev, HYDRO_INT_IN_EP, h_hydro->TxBuffer, h_hydro->TxLength;
+	//Transmitted
+	ret = USD_OK;	
+	}
+	return (uint8_t)ret;
+}
+
+
+
+
+
+/* * 
+     Hydro INT Receive Packet
+	prepares INT OUT Endpoint for reception
+	recall that INT OUT will tell us the desired freq
+*/
+uint8_t USBD_HYDRO_ReceivePacket(USBD_HandleTypeDef *pdev)
+{	
+	if(pdev->pClassData == NULL)
+	{
+		return (uint8_t)USBD_FAIL;
+	}
+
+	USBD_HYDRO_HandleType *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
+	(void)USBD_LL_PrepareReceive(pdev, HYDRO_INT_OUT_EP, h_hydro->RxBuffer,HYDRO_INT_OUT_PACKET_SIZE);
+	
+	return (uint8_t)USBD_OK;
 }
 
 /**

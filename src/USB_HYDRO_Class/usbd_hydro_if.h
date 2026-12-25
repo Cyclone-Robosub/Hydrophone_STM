@@ -10,8 +10,8 @@ extern "C" {
 #define APP_TX_DATA_SIZE 2048
 
 extern USBD_HYDRO_ItfTypeDef USBD_Interface_fops_FS_hydro;
-uint8_t HYDRO_Transmit_FS(uint8_t * Buf, uint16_t len);
-
+uint8_t HYDRO_BULK_Transmit_FS(uint8_t * Buf, uint16_t len);
+uint8_t HYDRO_INT_Transmit_FS(uint8_t * Buf, uint16_t len);
 #ifdef __cplusplus
 }
 #endif
