@@ -88,10 +88,9 @@ static uint8_t USBD_HYDRO_EP0_RxReady(USBD_HandleTypeDef *pdev);
 static uint8_t USBD_HYDRO_EP0_TxReady(USBD_HandleTypeDef *pdev);
 
 static uint8_t USBD_HYDRO_SOF(USBD_HandleTypeDef *pdev);
+
 static uint8_t *USBD_HYDRO_GetFS_CfgDesc(uint16_t *length);
 
-static uint8_t *USBD_HYDRO_Send_UDV(float x, float y, float z);
-static unit8_T *USBD_HYDRO_Get_Freq(USBD_HYDRO_HandleTypeDef *pdev, uint8_t freq);
 
 static uint8_t *USBD_HYDRO_GetDeviceQualifierDesc(uint16_t *length);
 /**
@@ -111,10 +110,12 @@ USBD_ClassTypeDef USBD_HYDRO_ClassDriver = {
     USBD_HYDRO_DataIn,
     USBD_HYDRO_DataOut,
     USBD_HYDRO_SOF,
+    NULL,
+    NULL,
+    NULL.
     USBD_HYDRO_GetFS_CfgDesc,
-    USBD_HYDRO_Send_UDV,
-    USBD_HYDRO_Get_Freq,
-    USBD_HYDRO_GetDeviceQualifierDesc,
+    NULL,    
+USBD_HYDRO_GetDeviceQualifierDesc,
 };
 
 #if defined(__ICCARM__) /*!< IAR Compiler */
@@ -418,11 +419,12 @@ static uint8_t USBD_HYDRO_IsoOutIncomplete(USBD_HandleTypeDef *pdev,
  * @retval status
  */
 static uint8_t USBD_HYDRO_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum) {
-  USBD_HYDRO_HandleTypeDef *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
-	
- if(pdev->pClassData === NULL){
+
+ if(pdev->pClassData == NULL){
     return (uint8_t)USBD_FAIL;
   }
+  USBD_HYDRO_HandleTypeDef *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
+	
 
   h_hydro->RxLength = USBD_LL_GetRxDataSize(pdev, epnum);
   ((USBD_HYDRO_ItfTypeDef *)pdev->pUserData)
@@ -490,10 +492,22 @@ uint8_t USBD_HYDRO_INT_TransmitPacket(USBD_HandleTypeDef *pdev)
 
 
 
+uint8_t USBD_HYDRO_SetRxBuffer(USBD_HandleTypeDef *pdev, uint8_t *pbuff)
+{
+	
+	if(pdev->pClassData == NULL)
+	{
+		return (uint8_t)USBD_FAIL;
+	}
+
+	USBD_HYDRO_HandleType *h_hydro = (USBD_HYDRO_HandleTypeDef *)pdev->pClassData;
+	
+	h_hydro->RxBuffer = pbuff;
+	return (uint8_t)USBD_OK;
+}
 /* * 
      Hydro INT Receive Packet
 	prepares INT OUT Endpoint for reception
-	recall that INT OUT will tell us the desired freq
 */
 uint8_t USBD_HYDRO_ReceivePacket(USBD_HandleTypeDef *pdev)
 {	

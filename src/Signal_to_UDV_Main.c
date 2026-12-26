@@ -1,14 +1,11 @@
-#include "PDOA.h"
-#include "UDV.h"
-#include <stdint.h>
-
+#include "Signal_to_UDV_Main.h"
+ bool is_BULK_IN_ENABLED = false;
+ bool should_start = false;
 uint64_t Timestamp_POA;
 // read and store in respective ADC memory + timestamp
 
-void poll(){
 
   
-}
 void calc_signal_to_udv(){
 	PDOA_Stage();
 	UDV_Stage();

@@ -97,6 +97,26 @@ typedef struct {
   __IO uint32_t RxState;
 } USBD_HYDRO_HandleTypeDef;
 
+typedef struct{
+	uint8_t cmd;
+	uint8_t seq;
+	uint16_t length;
+	float freq_khz;
+} USBD_HYDRO_INT_OUT_MSG_TYPE_DEF;
+
+typedef enum 
+{
+    HYDRO_CMD_SET_FREQ = 0U,
+    HYDRO_CMD_CONTINUE,
+    HYDRO_CMD_STOP,
+} HYDRO_CMD_TypeDef;
+
+#define HYDRO_ADDR_FREQ_KHZ	4
+typedef struct {
+	float UDV[3];
+	uint8_t seq;
+} USBD_HYDRO_IN_MSG_TYPE_DEF;
+
 /** @defgroup USBD_CORE_Exported_Macros
  * @{
  */

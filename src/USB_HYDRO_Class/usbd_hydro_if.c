@@ -1,6 +1,9 @@
 // file : usbd_hydro_if.c
 #include "usbd_hydro_if.h"
 #include "usbd_hydro.h"
+#include "Signal_to_UDV_Main.h"
+#include "QLPF.h"
+#include <string.h>
 
 /* Create buffer for reception and transmission           */
 /* It's up to user to redefine and/or remove those define */
@@ -34,9 +37,34 @@ static int8_t HYDRO_DeInit_FS(void)
   return (USBD_OK);
   /* USER CODE END 4 */
 }
+static uint8_t seq_receive = 0;
+//INT OUT Receive Main function
 static int8_t HYDRO_Receive_FS(uint8_t *Buf, uint32_t *Len)
 {
-	USBD_HYDRO_SetRXBuffer(&hUsbDeviceFS, &Buf[0]);
+	USBD_HYDRO_SetRxBuffer(&hUsbDeviceFS, &Buf[0]);
+	if(*Len == HYDRO_INT_OUT_PACKET_SIZE)
+	{
+	 	switch(Buf[0]){
+			case (HYDRO_CMD_SET_FREQ):
+				if(seq_receive == (uint8_t)(Buf[1] - 1)){
+				is_BULK_IN_ENABLED = false;
+				should_start = true;
+				memcpy(&fq_desired, &Buf[HYDRO_ADDR_FREQ_KHZ], sizeof(fq_desired));
+				seq_receive++;
+				}
+			break;
+			case(HYDRO_CMD_CONTINUE):
+				if(seq_receive == (uint8_t)(Buf[1] - 1)){
+				is_BULK_IN_ENABLED = true;
+				seq_receive++;
+				break;}
+			case(HYDRO_CMD_STOP):
+				if(seq_receive == (uint8_t)(Buf[1] - 1)){
+				should_start = false;
+				seq_receive++;
+				break;}
+		} 	
+	}	
 	USBD_HYDRO_ReceivePacket(&hUsbDeviceFS);
 	return (USBD_OK);
 }

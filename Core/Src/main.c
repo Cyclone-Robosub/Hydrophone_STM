@@ -117,7 +117,7 @@ int main(void)
   MX_TIM1_Init();
   MX_USB_Device_Init();
   /* USER CODE BEGIN 2 */
-
+	//wait for INT_OUT that will set the freq_desired
   /* USER CODE END 2 */
 
   /* Infinite loop */
